@@ -12,12 +12,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download & Extract WebView2 SDK
+      - name: Install WebView2 SDK via NuGet
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path deps/webview2 | Out-Null
-          Invoke-WebRequest -Uri "https://nuget.org" -OutFile "deps/webview2.zip"
-          Expand-Archive -Path "deps/webview2.zip" -DestinationPath "deps/webview2" -Force
+          nuget install Microsoft.Web.WebView2 -Version 1.0.2903.40 -OutputDirectory deps
+          Move-Item deps/Microsoft.Web.WebView2.* deps/webview2
 
       - name: Setup MSVC Developer Command Prompt
         uses: ilammy/msvc-dev-cmd@v1
