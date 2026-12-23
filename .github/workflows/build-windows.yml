@@ -17,8 +17,8 @@ jobs:
         with:
           arch: x64
 
-      - name: Configure CMake
-        run: cmake -B build -G "Visual Studio 17 2022" -A x64
+      - name: Configure CMake (Ninja + MSVC)
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 
       - name: Build Release
         run: cmake --build build --config Release
@@ -27,12 +27,14 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist/portable | Out-Null
-          Copy-Item build/Release/BRSEMessengerWin.exe dist/portable/
+          Copy-Item build/BRSEMessengerWin.exe dist/portable/
           Compress-Archive -Path dist/portable/* -DestinationPath dist/BRSEMessengerWin-x64-Portable.zip -Force
 
       - name: Build Inno Setup Installer (Setup.exe)
         shell: pwsh
         run: |
+          New-Item -ItemType Directory -Force -Path build/Release | Out-Null
+          Copy-Item build/BRSEMessengerWin.exe build/Release/BRSEMessengerWin.exe -Force
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) {
             choco install innosetup -y
