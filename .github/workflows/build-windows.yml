@@ -12,13 +12,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Download & Extract WebView2 SDK
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path deps/webview2 | Out-Null
+          Invoke-WebRequest -Uri "https://nuget.org" -OutFile "deps/webview2.zip"
+          Expand-Archive -Path "deps/webview2.zip" -DestinationPath "deps/webview2" -Force
+
       - name: Setup MSVC Developer Command Prompt
         uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
 
       - name: Configure CMake (Ninja + MSVC)
-        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DWEBVIEW2_DIR="${{ github.workspace }}/deps/webview2"
 
       - name: Build Release
         run: cmake --build build --config Release

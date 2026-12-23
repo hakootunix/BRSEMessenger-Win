@@ -10,19 +10,23 @@ if(MSVC)
     set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 endif()
 
-include(FetchContent)
-FetchContent_Declare(
-    webview2_nuget
-    URL https://nuget.org
-    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
-)
-FetchContent_MakeAvailable(webview2_nuget)
+if(NOT DEFINED WEBVIEW2_DIR)
+    include(FetchContent)
+    FetchContent_Declare(
+        webview2_nuget
+        URL https://nuget.org
+        DOWNLOAD_NAME Microsoft.Web.WebView2.zip
+        DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    )
+    FetchContent_MakeAvailable(webview2_nuget)
+    set(WEBVIEW2_DIR "${webview2_nuget_SOURCE_DIR}")
+endif()
 
-set(WV2_INC "${webview2_nuget_SOURCE_DIR}/build/native/include")
+set(WV2_INC "${WEBVIEW2_DIR}/build/native/include")
 if(CMAKE_SIZEOF_VOID_P EQUAL 8)
-    set(WV2_LIB "${webview2_nuget_SOURCE_DIR}/build/native/x64/WebView2LoaderStatic.lib")
+    set(WV2_LIB "${WEBVIEW2_DIR}/build/native/x64/WebView2LoaderStatic.lib")
 else()
-    set(WV2_LIB "${webview2_nuget_SOURCE_DIR}/build/native/x86/WebView2LoaderStatic.lib")
+    set(WV2_LIB "${WEBVIEW2_DIR}/build/native/x86/WebView2LoaderStatic.lib")
 endif()
 
 add_executable(BRSEMessengerWin WIN32
