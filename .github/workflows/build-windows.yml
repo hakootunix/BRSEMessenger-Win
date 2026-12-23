@@ -26,12 +26,27 @@ jobs:
       - name: Package Portable ZIP
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path dist/BRSEMessengerWin | Out-Null
-          Copy-Item build/Release/BRSEMessengerWin.exe dist/BRSEMessengerWin/
-          Compress-Archive -Path dist/BRSEMessengerWin/* -DestinationPath BRSEMessengerWin-x64-Portable.zip -Force
+          New-Item -ItemType Directory -Force -Path dist/portable | Out-Null
+          Copy-Item build/Release/BRSEMessengerWin.exe dist/portable/
+          Compress-Archive -Path dist/portable/* -DestinationPath dist/BRSEMessengerWin-x64-Portable.zip -Force
 
-      - name: Upload Artifact
+      - name: Build Inno Setup Installer (Setup.exe)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y
+          }
+          & $iscc installer\BRSEMessenger.iss
+
+      - name: Upload Portable ZIP
         uses: actions/upload-artifact@v4
         with:
           name: BRSEMessengerWin-x64-Portable
-          path: BRSEMessengerWin-x64-Portable.zip
+          path: dist/BRSEMessengerWin-x64-Portable.zip
+
+      - name: Upload Windows Installer (Setup.exe)
+        uses: actions/upload-artifact@v4
+        with:
+          name: BRSEMessengerWin-x64-Installer
+          path: dist/BRSEMessengerWin-1.0.0-Setup.exe
