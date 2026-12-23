@@ -1,0 +1,27 @@
+#include <windows.h>
+
+101 ICON "app.ico"
+102 RCDATA "ui.html"
+
+1 VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "041604b0"
+        BEGIN
+            VALUE "CompanyName", "BRSE-LABS"
+            VALUE "FileDescription", "BRSE Messenger Windows (C++23 Native)"
+            VALUE "FileVersion", "1.0.0.0"
+            VALUE "InternalName", "BRSEMessengerWin"
+            VALUE "OriginalFilename", "BRSEMessengerWin.exe"
+            VALUE "ProductName", "BRSE Messenger"
+            VALUE "ProductVersion", "1.0.0.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0416, 1200
+    END
+END

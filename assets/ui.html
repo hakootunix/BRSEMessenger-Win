@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BRSE Messenger</title>
+<style>
+  :root {
+    --bg-canvas: #ffffff;
+    --bg-sidebar: #f6f7fa;
+    --bg-inspector: #f6f7fa;
+    --bg-control: #ffffff;
+    --bg-hover: #eff1f5;
+    --border: rgba(0,0,0,0.09);
+    --text-primary: #1c1e24;
+    --text-secondary: #6b7280;
+    --emerald: #0d9e6b;
+    --emerald-fill: rgba(16, 185, 129, 0.12);
+    --own-bubble: #e0faf0;
+  }
+  body.dark {
+    --bg-canvas: #16171c;
+    --bg-sidebar: #1b1d22;
+    --bg-inspector: #1b1d22;
+    --bg-control: rgba(255,255,255,0.06);
+    --bg-hover: rgba(255,255,255,0.10);
+    --border: rgba(255,255,255,0.10);
+    --text-primary: #f2f4f8;
+    --text-secondary: rgba(255,255,255,0.55);
+    --emerald: #29cc8f;
+    --emerald-fill: rgba(26, 184, 122, 0.16);
+    --own-bubble: rgba(26, 184, 122, 0.18);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, sans-serif; }
+  body { background: var(--bg-canvas); color: var(--text-primary); height: 100vh; overflow: hidden; user-select: none; }
+  .hidden { display: none !important; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+    background: var(--bg-control); border: 1px solid var(--border); border-radius: 7px;
+    color: var(--text-primary); font-size: 11.5px; font-weight: 500; cursor: pointer;
+  }
+  .pill:hover { background: var(--bg-hover); }
+  .btn-emerald {
+    background: var(--emerald); color: #fff; border: none; border-radius: 9px;
+    padding: 8px 14px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .btn-emerald:disabled { opacity: 0.45; cursor: not-allowed; }
+  #loginView {
+    height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: var(--bg-sidebar);
+  }
+  .login-card {
+    width: 410px; background: var(--bg-canvas); border: 1px solid var(--border);
+    border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 16px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.12); text-align: center;
+  }
+  .shield-box {
+    width: 60px; height: 60px; margin: 0 auto; border-radius: 16px;
+    background: var(--emerald-fill); border: 1px solid var(--emerald);
+    display: flex; align-items: center; justify-content: center; font-size: 26px;
+  }
+  .input {
+    width: 100%; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--border);
+    background: var(--bg-control); color: var(--text-primary); font-size: 13px; outline: none;
+  }
+  #appView { height: 100vh; display: flex; flex-direction: column; }
+  .topbar {
+    height: 48px; padding: 0 14px; display: flex; align-items: center; gap: 10px;
+    background: var(--bg-sidebar); border-bottom: 1px solid var(--border);
+  }
+  .status-badge {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+    border-radius: 999px; background: var(--emerald-fill); color: var(--emerald);
+    font-size: 11px; font-weight: 600; font-family: Consolas, monospace;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--emerald); }
+  .workspace { flex: 1; display: flex; overflow: hidden; }
+  .sidebar {
+    width: 245px; background: var(--bg-sidebar); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .sidebar-scroll { padding: 14px 8px; overflow-y: auto; flex: 1; }
+  .sec-title {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.4px; color: var(--text-secondary);
+    padding: 0 8px 6px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .room-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 10px; border-radius: 8px; cursor: pointer; font-size: 12.5px; margin-bottom: 2px;
+  }
+  .room-row:hover { background: var(--bg-hover); }
+  .room-row.active { background: var(--emerald-fill); color: var(--emerald); font-weight: 600; }
+  .sidebar-footer { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .user-card {
+    padding: 10px; border-radius: 11px; background: var(--bg-control);
+    border: 1px solid var(--border); display: flex; align-items: center; gap: 10px;
+  }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%; background: rgba(249,115,22,0.2);
+    color: #f97316; font-weight: 700; font-size: 11px; display: flex; align-items: center; justify-content: center;
+  }
+  .e2ee-bar {
+    padding: 7px 10px; border-radius: 9px; background: var(--emerald-fill);
+    color: var(--emerald); font-size: 10.5px; font-weight: 600;
+    display: flex; justify-content: space-between;
+  }
+  .chat-col { flex: 1; display: flex; flex-direction: column; background: var(--bg-canvas); }
+  .chat-header {
+    padding: 10px 18px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .messages { flex: 1; padding: 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+  .msg-row { display: flex; }
+  .msg-row.own { justify-content: flex-end; }
+  .bubble {
+    max-width: 72%; padding: 9px 12px; border-radius: 12px;
+    background: var(--bg-inspector); border: 1px solid var(--border); user-select: text;
+  }
+  .msg-row.own .bubble { background: var(--own-bubble); border-color: rgba(16,185,129,0.3); }
+  .bubble-sender { font-size: 11px; font-weight: 700; margin-bottom: 3px; color: #3b82f6; }
+  .msg-row.own .bubble-sender { color: var(--emerald); }
+  .bubble-text { font-size: 13px; white-space: pre-wrap; word-break: break-word; }
+  .bubble-meta { font-size: 10px; color: var(--text-secondary); margin-top: 4px; display: flex; gap: 6px; }
+  .composer-wrap { padding: 8px 16px 14px; }
+  .composer {
+    display: flex; align-items: center; gap: 8px; padding: 7px;
+    border-radius: 13px; background: var(--bg-control); border: 1px solid var(--border);
+  }
+  .composer input {
+    flex: 1; border: none; background: transparent; color: var(--text-primary);
+    font-size: 13px; outline: none;
+  }
+  .icon-btn {
+    width: 30px; height: 30px; border-radius: 8px; border: none;
+    background: var(--bg-hover); color: var(--text-secondary); cursor: pointer;
+  }
+  .icon-btn.rec { background: rgba(239,68,68,0.16); color: #ef4444; }
+  .devtools {
+    width: 268px; background: var(--bg-inspector); border-left: 1px solid var(--border);
+    padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
+  }
+  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .tile-btn {
+    height: 30px; border-radius: 7px; border: 1px solid var(--border);
+    background: var(--bg-control); color: var(--text-primary); cursor: pointer; font-size: 13px;
+  }
+  .tile-btn:hover { background: var(--bg-hover); }
+  .dev-btn {
+    width: 100%; padding: 6.5px 8px; border-radius: 7px; border: 1px solid var(--border);
+    background: var(--bg-control); color: var(--text-primary); font-size: 11px;
+    font-weight: 500; cursor: pointer; text-align: center;
+  }
+  .dev-btn:hover { background: var(--bg-hover); }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+    display: flex; align-items: center; justify-content: center; z-index: 50;
+  }
+  .modal {
+    width: 480px; background: var(--bg-canvas); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px;
+  }
+</style>
+</head>
+<body>
+
+<div id="loginView">
+  <div class="login-card">
+    <div style="display:flex; justify-content:flex-end;">
+      <button class="pill" onclick="toggleTheme()">🌓 Tema</button>
+    </div>
+    <div class="shield-box">🛡️</div>
+    <div>
+      <h2 style="font-size:20px;">BRSE Messenger Windows</h2>
+      <p style="font-size:12px; color:var(--text-secondary); margin-top:4px;">C++23 + CNG + WebView2 • Criptografia E2EE AES-256-GCM</p>
+    </div>
+    <input id="emailInput" class="input" type="email" placeholder="seu@email.com" />
+    <input id="passInput" class="input" type="password" placeholder="Senha" onkeydown="if(event.key==='Enter') signIn()" />
+    <button id="loginBtn" class="btn-emerald" onclick="signIn()">Entrar na Conta</button>
+    <p id="authError" style="font-size:12px; color:#ef4444;"></p>
+  </div>
+</div>
+
+<div id="appView" class="hidden">
+  <div class="topbar">
+    <div class="status-badge"><span class="dot"></span><span id="activeAliasBadge">@membro ativo</span></div>
+    <button class="pill" onclick="syncAll()">🔄 Sincronizar Salas &amp; Selos</button>
+    <button class="pill" onclick="openModal('modalTeam')">👥 Gerenciar Salas &amp; Equipe</button>
+    <button class="pill" onclick="openModal('modalServer')">🖥️ Servidor</button>
+    <div style="flex:1;"></div>
+    <span style="font-size:11px; color:var(--text-secondary); font-family:Consolas,monospace;">Canal Público • C++23 Native</span>
+    <button class="pill" onclick="toggleTheme()">🌓 Tema</button>
+    <button class="pill" onclick="document.getElementById('devCol').classList.toggle('hidden')">◫ Dev</button>
+  </div>
+
+  <div class="workspace">
+    <div class="sidebar">
+      <div class="sidebar-scroll">
+        <div class="sec-title">CANAIS DA COMUNIDADE</div>
+        <div id="communityRooms"></div>
+        <div style="height:1px; background:var(--border); margin:12px 6px;"></div>
+        <div class="sec-title">
+          <span>WORKSPACE B2B / ERP</span>
+          <button class="pill" style="padding:2px 7px; font-size:10px; color:var(--emerald);" onclick="openModal('modalDm')">+ DM</button>
+        </div>
+        <div id="workspaceRooms"></div>
+      </div>
+      <div class="sidebar-footer">
+        <div class="user-card">
+          <div class="avatar" id="userAvatar">BR</div>
+          <div style="overflow:hidden;">
+            <div id="userDisplay" style="font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Membro</div>
+            <div style="font-size:10.5px; color:var(--emerald);">● Conectado</div>
+          </div>
+        </div>
+        <div class="e2ee-bar"><span>🔒 E2EE Ativo (AES-256)</span><span>C++23</span></div>
+      </div>
+    </div>
+
+    <div class="chat-col">
+      <div class="chat-header">
+        <div>
+          <div id="roomTitle" style="font-size:14px; font-weight:700;"># comunidade-geral</div>
+          <div style="font-size:11px; color:var(--text-secondary);">Criptografia AES-GCM 256-bit • Limite de anexo: 2 GB</div>
+        </div>
+        <button class="pill" style="color:#ef4444;" onclick="signOut()">Sair</button>
+      </div>
+      <div id="messagesList" class="messages"></div>
+      <div class="composer-wrap">
+        <div class="composer">
+          <button class="icon-btn" title="Anexar arquivo" onclick="attachFile()">📎</button>
+          <button id="recBtn" class="icon-btn" title="Gravar áudio" onclick="toggleAudio()">🎤</button>
+          <input id="draftInput" placeholder="Mensagem cifrada (AES-256)..." onkeydown="if(event.key==='Enter') sendMessage()" />
+          <button class="btn-emerald" onclick="sendMessage()">Enviar</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="devCol" class="devtools">
+      <div class="sec-title" style="padding:0;"><span>FERRAMENTAS DEV</span><span style="color:#3b82f6;">ÚTEIS</span></div>
+      <div class="sec-title" style="padding:0;">CARINHAS CLÁSSICAS</div>
+      <div id="facesGrid" class="grid-5"></div>
+      <div class="sec-title" style="padding:0;">EMOJIS RÁPIDOS</div>
+      <div id="emojisGrid" class="grid-5"></div>
+      <div class="sec-title" style="padding:0;">SÍMBOLOS TÉCNICOS</div>
+      <div id="symbolsGrid" class="grid-5"></div>
+      <div class="sec-title" style="padding:0;">STATUS &amp; INCIDENTES</div>
+      <button class="dev-btn" onclick="appendDraft('[✅ Build OK] ')">[✅ Build OK]</button>
+      <button class="dev-btn" onclick="appendDraft('[⚠️ Investigando] ')">[⚠️ Investigando]</button>
+      <button class="dev-btn" onclick="appendDraft('[🚨 Hotfix Prod] ')">[🚨 Hotfix Prod]</button>
+      <div class="sec-title" style="padding:0;">SNIPPETS POR STACK</div>
+      <div class="grid-2">
+        <button class="dev-btn" onclick="appendDraft('\n```advpl\nLocal oRest := FWRest():New(&quot;https://brselabs.com.br&quot;)\n```\n')">ADVPL / ERP</button>
+        <button class="dev-btn" onclick="appendDraft('\n```rust\nasync fn handler() -&gt; impl IntoResponse { StatusCode::OK }\n```\n')">Rust / Tokio</button>
+        <button class="dev-btn" onclick="appendDraft('\n```sql\nSELECT id, display_name, plan_tier FROM public.profiles LIMIT 20;\n```\n')">SQL / PG</button>
+        <button class="dev-btn" onclick="appendDraft('\n```json\n{&quot;event&quot;:&quot;PAYMENT_CONFIRMED&quot;,&quot;plan&quot;:&quot;business&quot;}\n```\n')">JSON Hook</button>
+      </div>
+      <div class="sec-title" style="padding:0;">UTILITÁRIOS C++23</div>
+      <div class="grid-2">
+        <button class="dev-btn" onclick="insertUuid()">+ UUID v4</button>
+        <button class="dev-btn" onclick="appendDraft(new Date().toISOString())">+ UTC ISO</button>
+        <button class="dev-btn" onclick="appendDraft('{&quot;ok&quot;:true}')">{ } JSON</button>
+        <button class="dev-btn" onclick="insertSha256()"># SHA-256</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="modalDm" class="modal-backdrop hidden">
+  <div class="modal">
+    <h3>Nova Chamada Privada (DM E2EE)</h3>
+    <p style="font-size:12px; color:var(--text-secondary);">Digite o @alias exato do destinatário (ex: @whitehat25):</p>
+    <input id="dmAliasInput" class="input" placeholder="@alias_destino" />
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button class="pill" onclick="closeModal('modalDm')">Cancelar</button>
+      <button class="btn-emerald" onclick="startDmFromInput()">Iniciar DM</button>
+    </div>
+  </div>
+</div>
+
+<div id="modalTeam" class="modal-backdrop hidden">
+  <div class="modal">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3>Gerenciar Salas &amp; Equipe</h3>
+      <button class="pill" onclick="closeModal('modalTeam')">Fechar</button>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <input id="newRoomInput" class="input" placeholder="Ex: Squad Protheus, Projeto Rust..." />
+      <button class="btn-emerald" onclick="createCustomRoom()">Criar Sala</button>
+    </div>
+    <div id="membersList" style="max-height:220px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;"></div>
+  </div>
+</div>
+
+<div id="modalServer" class="modal-backdrop hidden">
+  <div class="modal">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3>Configurar Servidor Backend</h3>
+      <button class="pill" onclick="closeModal('modalServer')">Fechar</button>
+    </div>
+    <input id="serverUrlInput" class="input" placeholder="https://onrender.com" />
+    <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <button class="pill" onclick="pingServer()">📡 Testar Ping</button>
+      <button class="btn-emerald" onclick="saveServerUrl()">Salvar</button>
+    </div>
+    <div id="pingResult" style="font-size:12px; font-weight:600;"></div>
+  </div>
+</div>
+
+<script>
+  const SUPABASE_URL = "https://supabase.co";
+  const ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVkbXZ1YmJyaWVzZWhhenVnbHp5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyNjI2OTQsImV4cCI6MjExMTgzODY5NH0.e3lU379MqJO5mee7KUXOZ4AYJLzxAa3sI9FEhx5ByWs";
+  const DEFAULT_CORE_API = "https://onrender.com";
+
+  let session = JSON.parse(localStorage.getItem("brse_win_session_v1") || "null");
+  let selectedRoomId = "geral";
+  let rooms = [
+    { id: "geral", name: "comunidade-geral", category: "Canais da Comunidade" },
+    { id: "cpp-rust", name: "cpp23-rust-nativo", category: "Canais da Comunidade" },
+    { id: "protheus", name: "totvs-protheus-advpl", category: "Canais da Comunidade" },
+    { id: "corp-ops", name: "Workspace Empresa (Operações)", category: "Workspace B2B / ERP" }
+  ];
+  let memberBadges = { "whitehat25": "admin", "lucas (core)": "admin" };
+  let mediaRecorder = null;
+  let audioChunks = [];
+
+  const pending = new Map();
+  let seq = 1;
+  function callNative(payload) {
+    return new Promise((resolve) => {
+      const id = String(seq++);
+      pending.set(id, resolve);
+      window.chrome.webview.postMessage(JSON.stringify({ id, ...payload }));
+    });
+  }
+  if (window.chrome && window.chrome.webview) {
+    window.chrome.webview.addEventListener("message", (ev) => {
+      const data = typeof ev.data === "string" ? JSON.parse(ev.data) : ev.data;
+      if (data.id && pending.has(data.id)) {
+        const fn = pending.get(data.id);
+        pending.delete(data.id);
+        fn(data);
+      }
+    });
+  }
+
+  ["😀","😎","🤔","😉","🥳","😅","🫡","🤝","👏","🙌"].forEach(e => addTile("facesGrid", e));
+  ["🚀","⚡","🔐","💻","✅","🔥","🧠","⚙️","📦","🇧🇷"].forEach(e => addTile("emojisGrid", e));
+  ["λ","Δ","Σ","∞","→","≠","≤","≥","⌘","⌥"].forEach(e => addTile("symbolsGrid", e));
+  function addTile(gridId, ch) {
+    const b = document.createElement("button");
+    b.className = "tile-btn";
+    b.textContent = ch;
+    b.onclick = () => appendDraft(ch);
+    document.getElementById(gridId).appendChild(b);
+  }
+  function appendDraft(t) {
+    const inp = document.getElementById("draftInput");
+    inp.value += t;
+    inp.focus();
+  }
+  async function insertUuid() {
+    const res = await callNative({ cmd: "uuid" });
+    appendDraft(res.result || "");
+  }
+  async function insertSha256() {
+    const txt = document.getElementById("draftInput").value;
+    const res = await callNative({ cmd: "sha256", text: txt });
+    appendDraft("\nSHA256: " + (res.result || ""));
+  }
+
+  function toggleTheme() {
+    const dark = document.body.classList.toggle("dark");
+    localStorage.setItem("brse_win_dark", dark ? "1" : "0");
+    callNative({ cmd: "setTheme", dark: dark ? "1" : "0" });
+  }
+  if (localStorage.getItem("brse_win_dark") === "1") toggleTheme();
+
+  function openModal(id) {
+    document.getElementById(id).classList.remove("hidden");
+    if (id === "modalTeam") loadDirectoryMembers();
+    if (id === "modalServer") document.getElementById("serverUrlInput").value = localStorage.getItem("brse_core_api") || DEFAULT_CORE_API;
+  }
+  function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
+
+  async function signIn() {
+    const email = document.getElementById("emailInput").value.trim();
+    const password = document.getElementById("passInput").value;
+    const errEl = document.getElementById("authError");
+    errEl.textContent = "";
+    try {
+      const r = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+        method: "POST",
+        headers: { "apikey": ANON_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await r.json();
+      if (!r.ok || !data.access_token) {
+        errEl.textContent = data.error_description || data.msg || "Credenciais inválidas.";
+        return;
+      }
+      const uRes = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+        headers: { "apikey": ANON_KEY, "Authorization": `Bearer ${data.access_token}` }
+      });
+      const user = await uRes.json();
+      const rawName = user.user_metadata?.display_name || user.user_metadata?.full_name || email.split("@")[0];
+      const norm = await callNative({ cmd: "normalizeAlias", text: rawName });
+      session = {
+        accessToken: data.access_token,
+        refreshToken: data.refresh_token || "",
+        userId: user.id,
+        email,
+        displayName: rawName,
+        alias: norm.result || rawName.toLowerCase(),
+        planTier: user.app_metadata?.role === "admin" ? "admin" : "community"
+      };
+      localStorage.setItem("brse_win_session_v1", JSON.stringify(session));
+      enterApp();
+    } catch (e) {
+      errEl.textContent = e.message;
+    }
+  }
+
+  function signOut() {
+    localStorage.removeItem("brse_win_session_v1");
+    session = null;
+    document.getElementById("appView").classList.add("hidden");
+    document.getElementById("loginView").classList.remove("hidden");
+  }
+
+  async function enterApp() {
+    document.getElementById("loginView").classList.add("hidden");
+    document.getElementById("appView").classList.remove("hidden");
+    document.getElementById("activeAliasBadge").textContent = `@${session.alias} ativo`;
+    document.getElementById("userDisplay").textContent = session.displayName;
+    document.getElementById("userAvatar").textContent = session.displayName.slice(0, 2).toUpperCase();
+    renderRooms();
+    await syncAll();
+  }
+
+  function renderRooms() {
+    const comm = document.getElementById("communityRooms");
+    const work = document.getElementById("workspaceRooms");
+    comm.innerHTML = "";
+    work.innerHTML = "";
+    rooms.forEach(rm => {
+      const row = document.createElement("div");
+      row.className = "room-row" + (rm.id === selectedRoomId ? " active" : "");
+      row.innerHTML = `<span>${rm.category === "Canais da Comunidade" ? "#" : "🏢"} ${rm.name}</span>`;
+      row.onclick = () => { selectedRoomId = rm.id; renderRooms(); loadMessages(); };
+      (rm.category === "Canais da Comunidade" ? comm : work).appendChild(row);
+    });
+    const cur = rooms.find(r => r.id === selectedRoomId) || rooms[0];
+    document.getElementById("roomTitle").textContent = `# ${cur.name}`;
+  }
+
+  async function syncAll() {
+    if (!session) return;
+    try {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_public_member_badges`, {
+        method: "POST",
+        headers: { "apikey": ANON_KEY, "Authorization": `Bearer ${session.accessToken}`, "Content-Type": "application/json" },
+        body: "{}"
+      });
+      if (r.ok) {
+        const rows = await r.json();
+        rows.forEach(row => {
+          const t = (row.plan_tier || "community").toLowerCase();
+          if (row.display_name) memberBadges[row.display_name.trim().toLowerCase()] = t;
+          if (row.alias) memberBadges[row.alias.trim().toLowerCase()] = t;
+        });
+      }
+    } catch {}
+    await loadMessages();
+  }
+
+  async function loadMessages() {
+    if (!session) return;
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/chat_messages?room_id=eq.${encodeURIComponent(selectedRoomId)}&select=id,room_id,sender,text,created_at&order=created_at.asc&limit=100`, {
+      headers: { "apikey": ANON_KEY, "Authorization": `Bearer ${session.accessToken}` }
+    });
+    if (!r.ok) return;
+    const rows = await r.json();
+    const box = document.getElementById("messagesList");
+    box.innerHTML = "";
+    for (const m of rows) {
+      const dec = await callNative({ cmd: "decrypt", text: m.text || "", roomId: selectedRoomId });
+      const isOwn = (m.sender || "").toLowerCase() === session.displayName.toLowerCase() || (m.sender || "").toLowerCase() === session.alias.toLowerCase();
+      const tier = isOwn ? session.planTier : (memberBadges[(m.sender || "").toLowerCase()] || "community");
+      const seal = (tier === "admin" || tier === "business") ? " 🟠✔" : (tier === "pro" ? " 🔵✔" : "");
+      const time = m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+
+      const row = document.createElement("div");
+      row.className = "msg-row" + (isOwn ? " own" : "");
+      row.innerHTML = `
+        <div class="bubble">
+          <div class="bubble-sender">${escapeHtml(m.sender || "Membro")}${seal}</div>
+          <div class="bubble-text">${escapeHtml(dec.text)}</div>
+          <div class="bubble-meta">${dec.encrypted ? "<span>🔒 AES-GCM</span>" : ""}<span>${time}</span></div>
+        </div>`;
+      box.appendChild(row);
+    }
+    box.scrollTop = box.scrollHeight;
+  }
+
+  async function sendMessage(overrideText = null) {
+    if (!session) return;
+    const inp = document.getElementById("draftInput");
+    const plain = (overrideText !== null ? overrideText : inp.value).trim();
+    if (!plain) return;
+    if (overrideText === null) inp.value = "";
+
+    const enc = await callNative({ cmd: "encrypt", text: plain, roomId: selectedRoomId });
+    await fetch(`${SUPABASE_URL}/rest/v1/chat_messages`, {
+      method: "POST",
+      headers: {
+        "apikey": ANON_KEY,
+        "Authorization": `Bearer ${session.accessToken}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        room_id: selectedRoomId,
+        sender: session.displayName,
+        text: enc.result || plain
+      })
+    });
+    await loadMessages();
+  }
+
+  async function attachFile() {
+    const picked = await callNative({ cmd: "pickFile" });
+    if (picked.canceled || !picked.base64) return;
+    const bin = Uint8Array.from(atob(picked.base64), c => c.charCodeAt(0));
+    const safeName = picked.name.replace(/\s+/g, "_");
+    const objPath = `${selectedRoomId}/${Date.now()}_${safeName}`;
+    const up = await fetch(`${SUPABASE_URL}/storage/v1/object/chat-attachments/${encodeURIComponent(objPath)}`, {
+      method: "POST",
+      headers: {
+        "apikey": ANON_KEY,
+        "Authorization": `Bearer ${session.accessToken}`,
+        "Content-Type": "application/octet-stream"
+      },
+      body: bin
+    });
+    const kb = Math.max(1, Math.round((picked.size || bin.length) / 1024));
+    const pubUrl = up.ok ? `${SUPABASE_URL}/storage/v1/object/public/chat-attachments/${objPath}` : "";
+    await sendMessage(pubUrl ? `📎 Anexo: ${picked.name} | ${pubUrl}` : `📎 Arquivo enviado: ${picked.name} (${kb} KB)`);
+  }
+
+  async function toggleAudio() {
+    const btn = document.getElementById("recBtn");
+    if (mediaRecorder && mediaRecorder.state === "recording") {
+      mediaRecorder.stop();
+      btn.classList.remove("rec");
+      return;
+    }
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    audioChunks = [];
+    mediaRecorder = new MediaRecorder(stream);
+    mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+    mediaRecorder.onstop = async () => {
+      const blob = new Blob(audioChunks, { type: "audio/webm" });
+      const fname = `brse_audio_${Date.now()}.webm`;
+      const objPath = `${selectedRoomId}/${fname}`;
+      const up = await fetch(`${SUPABASE_URL}/storage/v1/object/chat-attachments/${encodeURIComponent(objPath)}`, {
+        method: "POST",
+        headers: {
+          "apikey": ANON_KEY,
+          "Authorization": `Bearer ${session.accessToken}`,
+          "Content-Type": "audio/webm"
+        },
+        body: blob
+      });
+      const kb = Math.max(1, Math.round(blob.size / 1024));
+      const pubUrl = up.ok ? `${SUPABASE_URL}/storage/v1/object/public/chat-attachments/${objPath}` : "";
+      await sendMessage(pubUrl ? `🎤 Áudio: ${fname} | ${pubUrl}` : `🎤 Mensagem de Áudio (${fname} • ${kb} KB)`);
+    };
+    mediaRecorder.start();
+    btn.classList.add("rec");
+  }
+
+  async function startDmFromInput() {
+    const raw = document.getElementById("dmAliasInput").value.trim().toLowerCase().replace(/^@/, "");
+    if (!raw) return;
+    const normA = (await callNative({ cmd: "normalizeAlias", text: session.alias })).result;
+    const normB = (await callNative({ cmd: "normalizeAlias", text: raw })).result;
+    const pair = [normA, normB].sort();
+    const dmId = `dm-${pair[0]}_${pair[1]}`;
+    if (!rooms.some(r => r.id === dmId)) {
+      rooms.push({ id: dmId, name: `Direto com @${raw}`, category: "Workspace B2B / ERP" });
+    }
+    selectedRoomId = dmId;
+    closeModal("modalDm");
+    renderRooms();
+    loadMessages();
+  }
+
+  async function createCustomRoom() {
+    const name = document.getElementById("newRoomInput").value.trim();
+    if (!name) return;
+    const slug = (await callNative({ cmd: "normalizeAlias", text: name })).result;
+    const id = `sala-${slug}-${Date.now() % 10000}`;
+    rooms.push({ id, name, category: "Workspace B2B / ERP" });
+    selectedRoomId = id;
+    closeModal("modalTeam");
+    renderRooms();
+    loadMessages();
+  }
+
+  async function loadDirectoryMembers() {
+    const list = document.getElementById("membersList");
+    list.innerHTML = "<span style='font-size:12px;color:var(--text-secondary);'>Carregando membros...</span>";
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_public_member_badges`, {
+      method: "POST",
+      headers: { "apikey": ANON_KEY, "Authorization": `Bearer ${session.accessToken}`, "Content-Type": "application/json" },
+      body: "{}"
+    });
+    const rows = r.ok ? await r.json() : [];
+    list.innerHTML = "";
+    rows.forEach(m => {
+      const al = (m.alias || m.display_name || "").trim();
+      if (!al || al.toLowerCase() === session.alias.toLowerCase()) return;
+      const div = document.createElement("div");
+      div.style.cssText = "display:flex;justify-content:space-between;align-items:center;padding:8px;border:1px solid var(--border);border-radius:8px;";
+      div.innerHTML = `<div><strong>${escapeHtml(m.display_name || al)}</strong><div style="font-size:11px;color:var(--text-secondary);">@${escapeHtml(al)}</div></div>`;
+      const btn = document.createElement("button");
+      btn.className = "btn-emerald";
+      btn.textContent = "Abrir DM";
+      btn.onclick = () => {
+        document.getElementById("dmAliasInput").value = al;
+        closeModal("modalTeam");
+        startDmFromInput();
+      };
+      div.appendChild(btn);
+      list.appendChild(div);
+    });
+  }
+
+  async function pingServer() {
+    const url = document.getElementById("serverUrlInput").value.trim() || DEFAULT_CORE_API;
+    const resEl = document.getElementById("pingResult");
+    resEl.textContent = "Testando...";
+    const t0 = performance.now();
+    try {
+      const r = await fetch(`${url}/health`);
+      const ms = Math.round(performance.now() - t0);
+      resEl.textContent = `🟢 Online (${r.status}) • ${ms} ms`;
+    } catch {
+      resEl.textContent = `🔴 Sem resposta de ${url}`;
+    }
+  }
+
+  function saveServerUrl() {
+    const url = document.getElementById("serverUrlInput").value.trim() || DEFAULT_CORE_API;
+    localStorage.setItem("brse_core_api", url);
+    closeModal("modalServer");
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+
+  if (session) enterApp();
+  setInterval(() => { if (session) loadMessages(); }, 3500);
+</script>
+</body>
+</html>
